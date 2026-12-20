@@ -56,7 +56,7 @@ from pytask import task
 
 
 @task(kwargs={"path": Path("out.csv")})
-@pytask.mark.julia(script="script.jl")
+@pytask.mark.julia(script=Path("script.jl"))
 def task_run_jl_script():
     pass
 ```
@@ -91,14 +91,14 @@ config["path"]  # Is the path to the output file "../out.csv".
 
 The `.json` file is stored in the same folder as the task in a `.pytask` directory.
 
-To parse the JSON file, you need to install
-[JSON.jl](https://github.com/JuliaIO/JSON.jl).
+To parse the JSON file, add [JSON.jl](https://github.com/JuliaIO/JSON.jl) to the
+[Julia project used by the task](#managing-julia-environments).
 
 You can also pass any other information to your script by using the `@task` decorator.
 
 ```python
 @task(kwargs={"path": Path("out.csv"), "number": 1})
-@pytask.mark.julia(script="script.jl")
+@pytask.mark.julia(script=Path("script.jl"))
 def task_run_jl_script():
     pass
 ```
@@ -121,33 +121,64 @@ julia <options> -- script.jl <path-to>/.pytask/pytask-julia/<uuid>.json
 
 ### Managing Julia environments
 
-Julia has support for environments to execute your tasks via `Pkg.jl` which is explained
-[here](https://pkgdocs.julialang.org/v1/environments/).
+A Julia project declares its direct dependencies in `Project.toml`. For example, if your
+script imports `JSON`, add [JSON.jl](https://github.com/JuliaIO/JSON.jl) to that
+project. From the directory where you want to keep `Project.toml`, run
 
-pytask-julia allows you define a default environment via your
-[pytask configuration file](https://pytask-dev.readthedocs.io/en/stable/tutorials/configuration.html).
+```console
+julia --project=. -e 'import Pkg; Pkg.add("JSON")'
+```
 
-Use the `julia_project` key to define a path to your configuration file to point to your
-environment.
+#### Set up a cloned project
 
-Probably your environment files `Manifest.toml` and `Project.toml` reside at the root of
-your project folder as well as your pytask configuration file. Then, the content will
-look like this.
+After cloning a repository, run the following command from the directory containing
+`Project.toml` before running pytask.
+
+```console
+julia --project=. -e 'import Pkg; Pkg.instantiate()'
+```
+
+`--project=.` selects the project for this Julia process. Selecting a project alone does
+not install its dependencies.
+[`Pkg.instantiate()`](https://pkgdocs.julialang.org/v1/environments/) installs missing
+packages using the versions recorded in `Manifest.toml`. If there is no manifest, it
+resolves compatible versions and writes a new manifest. For reproducible research,
+commit both files so collaborators can use the same versions.
+
+#### Select a project for your tasks
+
+Set `julia_project` in `pyproject.toml` to the **directory** containing `Project.toml`.
+pytask-julia resolves relative paths from the pytask project root, normally the
+directory containing `pyproject.toml`. If the two files are side by side, use
 
 ```toml
 [tool.pytask.ini_options]
 julia_project = "."
 ```
 
-You can also define environments for each task which will overwrite any other default
-with the `project` keyword argument. Pass a path to the task module.
+To override this default for one task, pass `project` to the Julia marker. Relative
+paths for both `project` and `script` start in the directory containing the Python task
+module.
 
 ```python
+from pathlib import Path
+
+import pytask
+from pytask import task
+
+
 @task(kwargs={"path": Path("out.csv")})
-@pytask.mark.julia(script="script.jl", project=".")
-def task_run_jl_script():
+@pytask.mark.julia(script=Path("../scripts/model.jl"), project=".")
+def task_run_model():
     pass
 ```
+
+For example, if this task lives in `tasks/task_model.py`, the marker selects
+`tasks/Project.toml` and runs `scripts/model.jl`. Omit `project="."` to use the project
+at the repository root configured above.
+
+pytask-julia passes the selected directory to Julia via `--project`. If you omit both
+settings, Julia uses its usual startup environment.
 
 ### Command Line Options
 
@@ -155,7 +186,7 @@ Command line options can be passed via the `options` keyword argument.
 
 ```python
 @task(kwargs={"path": Path("out.csv")})
-@pytask.mark.julia(script="script.jl", options=["--threads", "2"])
+@pytask.mark.julia(script=Path("script.jl"), options=["--threads", "2"])
 def task_run_jl_script():
     pass
 ```
@@ -167,14 +198,14 @@ This example will execute the script using threads.
 You can also repeat the execution of tasks, meaning executing multiple Julia scripts or
 passing different command line arguments to the same Julia script.
 
-The following task executes two Julia scripts, `script_1.jl` and `script_2.jl`, which
+The following task executes two Julia scripts, `script_0.jl` and `script_1.jl`, which
 produce different outputs.
 
 ```python
 for i in range(2):
 
     @task(kwargs={"path": Path(f"out_{i}.csv")})
-    @pytask.mark.julia(script=f"script_{i}.jl")
+    @pytask.mark.julia(script=Path(f"script_{i}.jl"))
     def task_execute_julia_script():
         pass
 ```
@@ -186,7 +217,7 @@ the `kwargs` keyword of the `@task` decorator.
 for i in range(2):
 
     @task(kwargs={"path": Path(f"out_{i}.csv"), "i": i})
-    @pytask.mark.julia(script="script.jl")
+    @pytask.mark.julia(script=Path("script.jl"))
     def task_execute_julia_script():
         pass
 ```
@@ -213,7 +244,7 @@ also supports YAML (if PyYaml is installed).
 Use the `serializer` keyword arguments of the `@pytask.mark.julia` decorator with
 
 ```python
-@pytask.mark.julia(script="script.jl", serializer="yaml")
+@pytask.mark.julia(script=Path("script.jl"), serializer="yaml")
 def task_example(): ...
 ```
 
@@ -224,7 +255,7 @@ import YAML
 config = YAML.load_file(ARGS[1])
 ```
 
-Note that the `YAML` package needs to be installed.
+Add `YAML` to the Julia project used by this task.
 
 If you need a custom serializer, you can also provide any callable for `serializer`
 which transforms data into a string. Use `suffix` to set the correct file ending.
@@ -235,7 +266,7 @@ Here is a replication of the JSON example.
 import json
 
 
-@pytask.mark.julia(script="script.jl", serializer=json.dumps, suffix=".json")
+@pytask.mark.julia(script=Path("script.jl"), serializer=json.dumps, suffix=".json")
 def task_example(): ...
 ```
 
@@ -274,17 +305,9 @@ julia_options = ["--threads", 2]
 
 **`julia_project`**
 
-Use this option to set a default environment for each task. If your environment with
-`Manifest.toml` and `Project.toml` is defined in the same directory as the configuration
-file `pyproject.toml`, just use a dot.
-
-```toml
-[tool.pytask.ini_options]
-julia_project = "."
-```
-
-If the environment files were in a folder next to the configuration file called
-`environment` use
+Set the [default Julia project](#managing-julia-environments) for all tasks. For
+example, if `Project.toml` is in an `environment` directory next to `pyproject.toml`,
+use
 
 ```toml
 [tool.pytask.ini_options]
@@ -297,13 +320,9 @@ Consult the [release notes](CHANGES.md) to find out about what is new.
 
 ## Development
 
-After setting up the environment, enter
+From the root of the pytask-julia repository, install the Julia dependencies for the
+test suite with
 
 ```console
-$ julia
-$ ]
-$ pkg> activate .
-$ pkg> instantiate
+julia --project=. -e 'import Pkg; Pkg.instantiate()'
 ```
-
-to set up the Julia environment.
