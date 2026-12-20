@@ -180,30 +180,6 @@ at the repository root configured above.
 pytask-julia passes the selected directory to Julia via `--project`. If you omit both
 settings, Julia uses its usual startup environment.
 
-#### Check for undeclared dependencies
-
-Julia's
-[default load path](https://docs.julialang.org/en/v1/manual/environment-variables/#JULIA_LOAD_PATH)
-includes the active project, the shared environment for your Julia version and the
-standard library. A script can therefore import a package from your shared environment
-even if you forgot to add it to the project.
-
-To check for this, select your project as shown above and run pytask with the shared
-environment removed from the load path. In a POSIX shell, run
-
-```console
-JULIA_LOAD_PATH="@:@stdlib" pytask
-```
-
-On Windows, the path separator is `;`. In PowerShell, run
-
-```powershell
-$env:JULIA_LOAD_PATH = "@;@stdlib"
-pytask
-```
-
-The PowerShell setting applies to the rest of the session.
-
 ### Command Line Options
 
 Command line options can be passed via the `options` keyword argument.
