@@ -295,7 +295,7 @@ def test_run_jl_script_w_environment_in_config(  # noqa: PLR0913, PLR0917
         else Path(os.path.relpath(ROOT, tmp_path)).as_posix()
     )
     tmp_path.joinpath("pyproject.toml").write_text(
-        f"[tool.pytask.plugins.julia]\njulia_project='{path_in_config}'"
+        f"[tool.pytask.plugins.julia]\nproject='{path_in_config}'"
     )
 
     result = runner.invoke(cli, [tmp_path.as_posix()])

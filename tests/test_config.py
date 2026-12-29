@@ -10,9 +10,13 @@ from typing import cast
 
 import pytest
 from pytask import ExitCode
+from pytask import LegacyConfigDict
+from pytask import OptionKey
 from pytask import PytaskWarning
 from pytask import build
 from pytask import cli
+
+import pytask_julia.config as julia_config
 
 
 def test_marker_is_configured(tmp_path):
@@ -22,13 +26,13 @@ def test_marker_is_configured(tmp_path):
 
 def test_defaults_are_available_under_canonical_keys_and_view(tmp_path):
     session = build(paths=tmp_path)
-    config = cast("Any", session.config)
+    config = cast("LegacyConfigDict", session.config)
     view = config.for_plugin("julia")
     expected = {
-        "julia_serializer": "json",
-        "julia_suffix": "",
-        "julia_options": None,
-        "julia_project": None,
+        "serializer": "json",
+        "suffix": "",
+        "options": None,
+        "project": None,
     }
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
@@ -36,16 +40,20 @@ def test_defaults_are_available_under_canonical_keys_and_view(tmp_path):
         assert view.get_value(option) == value
         assert config.get_config_value(key).origin.layer == "default"
 
+    handle = OptionKey("serializer", namespace="julia")
+    assert handle == "plugins.julia.serializer"
+    assert view.get_value(handle) == "json"
+
 
 def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path):
     tmp_path.joinpath("pyproject.toml").write_text(
         textwrap.dedent(
             """
             [tool.pytask.plugins.julia]
-            julia_serializer = "yaml"
-            julia_suffix = ".yaml"
-            julia_options = ["--threads", 2]
-            julia_project = "environment"
+            serializer = "yaml"
+            suffix = ".yaml"
+            options = ["--threads", 2]
+            project = "environment"
             """
         ),
         encoding="utf-8",
@@ -57,12 +65,12 @@ def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path)
 
     expected_project = tmp_path.joinpath("environment").resolve()
     expected = {
-        "julia_serializer": "yaml",
-        "julia_suffix": ".yaml",
-        "julia_options": ["--threads", "2"],
-        "julia_project": expected_project,
+        "serializer": "yaml",
+        "suffix": ".yaml",
+        "options": ["--threads", "2"],
+        "project": expected_project,
     }
-    config = cast("Any", session.config)
+    config = cast("LegacyConfigDict", session.config)
     view = config.for_plugin("julia")
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
@@ -90,24 +98,24 @@ def test_legacy_flat_keys_warn_and_mirror_into_legacy_dict(tmp_path):
 
     messages = [str(record.message) for record in records]
     expected = {
-        "julia_serializer": "json",
-        "julia_suffix": ".json",
-        "julia_options": ["--threads", "2"],
-        "julia_project": tmp_path.joinpath("environment").resolve(),
+        "serializer": "json",
+        "suffix": ".json",
+        "options": ["--threads", "2"],
+        "project": tmp_path.joinpath("environment").resolve(),
     }
     for option, value in expected.items():
-        assert any(f"plugins.julia.{option}" in message for message in messages), (
-            messages
-        )
-        assert session.config[f"plugins.julia.{option}"] == value
-        assert session.config[option] == value
+        canonical = f"plugins.julia.{option}"
+        legacy = f"julia_{option}"
+        assert any(canonical in message for message in messages), messages
+        assert session.config[canonical] == value
+        assert session.config[legacy] == value
 
 
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("julia_serializer", '"unknown"'),
-        ("julia_options", '"--threads 2"'),
+        ("serializer", '"unknown"'),
+        ("options", '"--threads 2"'),
     ],
 )
 def test_invalid_values_fail_configuration(tmp_path, runner, key, value):
@@ -136,19 +144,19 @@ def test_describe_julia_plugin_options(runner):
     assert result.exit_code == ExitCode.OK, result.output
     options = {option["key"]: option for option in json.loads(result.output)["options"]}
     assert set(options) == {
-        "plugins.julia.julia_serializer",
-        "plugins.julia.julia_suffix",
-        "plugins.julia.julia_options",
-        "plugins.julia.julia_project",
+        "plugins.julia.serializer",
+        "plugins.julia.suffix",
+        "plugins.julia.options",
+        "plugins.julia.project",
     }
     for option in options.values():
         assert option["commands"] == ["*"]
         assert option["plugin"] == "julia"
-        assert option["aliases"] == [option["key"].rsplit(".", 1)[1]]
-    assert options["plugins.julia.julia_serializer"]["default"] == "json"
-    assert options["plugins.julia.julia_suffix"]["default"] == ""
-    assert options["plugins.julia.julia_options"]["default"] is None
-    assert options["plugins.julia.julia_project"]["default"] is None
+        assert option["aliases"] == [f"julia_{option['key'].rsplit('.', 1)[1]}"]
+    assert options["plugins.julia.serializer"]["default"] == "json"
+    assert options["plugins.julia.suffix"]["default"] == ""
+    assert options["plugins.julia.options"]["default"] is None
+    assert options["plugins.julia.project"]["default"] is None
 
 
 def test_override_canonical_option(runner):
@@ -157,9 +165,9 @@ def test_override_canonical_option(runner):
         [
             "config",
             "show",
-            "plugins.julia.julia_serializer",
+            "plugins.julia.serializer",
             "-O",
-            "plugins.julia.julia_serializer=yaml",
+            "plugins.julia.serializer=yaml",
             "--format",
             "json",
         ],
@@ -167,9 +175,72 @@ def test_override_canonical_option(runner):
 
     assert result.exit_code == ExitCode.OK, result.output
     entries = json.loads(result.output)["values"]
-    assert [entry["key"] for entry in entries] == ["plugins.julia.julia_serializer"]
+    assert [entry["key"] for entry in entries] == ["plugins.julia.serializer"]
     assert entries[0]["value"] == "yaml"
     assert entries[0]["origin"].startswith("override:")
+
+
+def test_programmatic_canonical_and_legacy_values(tmp_path):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", PytaskWarning)
+        session = build(
+            paths=tmp_path,
+            **{
+                "plugins.julia.suffix": ".custom",
+                "plugins.julia.options": ["--threads", 2],
+            },
+        )
+
+    assert session.exit_code == ExitCode.OK
+    assert session.config["plugins.julia.suffix"] == ".custom"
+    assert session.config["plugins.julia.options"] == ["--threads", "2"]
+
+    with pytest.warns(PytaskWarning, match="plugins.julia.suffix"):
+        legacy_session = build(paths=tmp_path, julia_suffix=".legacy")
+
+    assert legacy_session.exit_code == ExitCode.OK
+    assert legacy_session.config["plugins.julia.suffix"] == ".legacy"
+    assert legacy_session.config["julia_suffix"] == ".legacy"
+
+
+def test_options_are_converted_once(tmp_path, monkeypatch):
+    calls: list[tuple[Any, str]] = []
+    convert = julia_config._parse_value_or_whitespace_option  # noqa: SLF001
+
+    def counting_converter(value: Any, layer: str) -> list[str] | None:
+        calls.append((value, layer))
+        return convert(value, layer)
+
+    monkeypatch.setattr(
+        julia_config, "_parse_value_or_whitespace_option", counting_converter
+    )
+    tmp_path.joinpath("pyproject.toml").write_text(
+        textwrap.dedent(
+            """
+            [tool.pytask.plugins.julia]
+            options = ["--threads", 2]
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    session = build(paths=tmp_path)
+
+    assert session.exit_code == ExitCode.OK
+    assert session.config["plugins.julia.options"] == ["--threads", "2"]
+    assert len(calls) == 1
+
+
+def test_parse_config_does_not_rewrite_project(tmp_path):
+    config = LegacyConfigDict({"markers": {}, "root": tmp_path})
+    project = Path("relative-project")
+    config["plugins.julia.project"] = project
+
+    julia_config.pytask_parse_config(config)
+
+    assert config["markers"]["julia"] == "Tasks which are executed with Julia."
+    assert config["plugins.julia.project"] == project
+    assert not config["plugins.julia.project"].is_absolute()
 
 
 def test_config_migrate_moves_legacy_keys_into_plugin_table(tmp_path, runner):
@@ -194,10 +265,10 @@ def test_config_migrate_moves_legacy_keys_into_plugin_table(tmp_path, runner):
     pytask = data["tool"]["pytask"]
     assert "ini_options" not in pytask
     assert pytask["plugins"]["julia"] == {
-        "julia_serializer": "json",
-        "julia_suffix": ".json",
-        "julia_options": ["--threads", 2],
-        "julia_project": ".",
+        "serializer": "json",
+        "suffix": ".json",
+        "options": ["--threads", 2],
+        "project": ".",
     }
 
     second = runner.invoke(cli, ["config", "migrate", "-c", str(path)])
@@ -209,12 +280,12 @@ def test_relative_project_path_resolves_from_project_root(tmp_path):
     config_dir = tmp_path.joinpath("project")
     config_dir.mkdir()
     config_dir.joinpath("pyproject.toml").write_text(
-        '[tool.pytask.plugins.julia]\njulia_project = "environment"\n',
+        '[tool.pytask.plugins.julia]\nproject = "environment"\n',
         encoding="utf-8",
     )
     session = build(paths=config_dir)
     expected = config_dir.joinpath("environment").resolve()
-    config = cast("Any", session.config)
-    assert config["plugins.julia.julia_project"] == expected
-    assert config.for_plugin("julia").get_value("julia_project") == expected
-    assert isinstance(config["plugins.julia.julia_project"], Path)
+    config = cast("LegacyConfigDict", session.config)
+    assert config["plugins.julia.project"] == expected
+    assert config.for_plugin("julia").get_value("project") == expected
+    assert isinstance(config["plugins.julia.project"], Path)

@@ -33,11 +33,11 @@ def julia(
     serializer : Callable[Any, str] | None
         A function to serialize data for the task which accepts a dictionary with all
         the information. If the value is `None`, use either the value specified in the
-        configuration file under ``plugins.julia.julia_serializer`` or fall back to
+        configuration file under ``plugins.julia.serializer`` or fall back to
         ``"json"``.
     suffix : str | None
         A suffix for the serialized file. If the value is `None`, use either the value
-        specified in the configuration file under ``plugins.julia.julia_suffix`` or
+        specified in the configuration file under ``plugins.julia.suffix`` or
         fall back to ``".json"``.
     project : str | Path | None
         A path to an Julia environment used to execute this task.

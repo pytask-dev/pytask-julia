@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import cast
 
+from pytask import LegacyConfigDict
 from pytask import Mark
 from pytask import NodeInfo
 from pytask import PathNode
@@ -24,6 +25,10 @@ from pytask import parse_dependencies_from_task_function
 from pytask import parse_products_from_task_function
 from pytask import remove_marks
 
+from pytask_julia.config import OPTIONS
+from pytask_julia.config import PROJECT
+from pytask_julia.config import SERIALIZER
+from pytask_julia.config import SUFFIX
 from pytask_julia.serialization import SERIALIZERS
 from pytask_julia.serialization import create_path_to_serialized
 from pytask_julia.shared import julia
@@ -75,13 +80,14 @@ def pytask_collect_task(
                 msg,
             )
 
-        view = cast("Any", session.config).for_plugin("julia")
+        config = cast("LegacyConfigDict", session.config)
+        view = config.for_plugin("julia")
         mark = _parse_julia_mark(
             mark=marks[0],
-            default_options=view.get_value("julia_options"),
-            default_serializer=view.get_value("julia_serializer"),
-            default_suffix=view.get_value("julia_suffix"),
-            default_project=view.get_value("julia_project"),
+            default_options=view.get_value(OPTIONS),
+            default_serializer=view.get_value(SERIALIZER),
+            default_suffix=view.get_value(SUFFIX),
+            default_project=_resolve_configured_project(config),
         )
         script, options, _, suffix, project = julia(**mark.kwargs)
         if suffix is None:
@@ -195,12 +201,20 @@ def pytask_collect_task(
     return None
 
 
+def _resolve_configured_project(config: LegacyConfigDict) -> Path | None:
+    """Resolve the configured project path relative to the project root."""
+    project = config.for_plugin("julia").get_value(PROJECT)
+    if project is None:
+        return None
+    return parse_relative_path(project, config["root"])
+
+
 def _parse_julia_mark(
     mark: Mark,
     default_options: list[str] | None,
     default_serializer: Callable[..., str] | str | None,
     default_suffix: str | None,
-    default_project: str | None,
+    default_project: Path | None,
 ) -> Mark:
     """Parse a Julia mark."""
     script, options, serializer, suffix, project = julia(**mark.kwargs)
