@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
+import subprocess
 import sys
 import textwrap
 from pathlib import Path
@@ -13,10 +15,157 @@ from pytask import Task
 from pytask import build
 from pytask import cli
 
+from pytask_julia.collect import run_jl_script
 from pytask_julia.execute import pytask_execute_task_setup
 from tests.conftest import ROOT
 from tests.conftest import needs_julia
 from tests.conftest import parametrize_parse_code_serializer_suffix
+
+
+def test_run_jl_script_logs_command_at_info(tmp_path, monkeypatch, caplog, capsys):
+    calls = []
+
+    def fake_run(cmd, *, check=False):
+        calls.append((cmd, check))
+
+    monkeypatch.setattr("pytask_julia.collect.subprocess.run", fake_run)
+    script = tmp_path / "script.jl"
+    serialized = tmp_path / "serialized.json"
+
+    with caplog.at_level(logging.INFO, logger="pytask_julia.collect"):
+        run_jl_script(script, ["--threads", "2"], serialized, ["--project=example"])
+
+    expected_cmd = [
+        "julia",
+        "--threads",
+        "2",
+        "--project=example",
+        "--",
+        str(script),
+        str(serialized),
+    ]
+    assert calls == [(expected_cmd, True)]
+    records = [r for r in caplog.records if r.name == "pytask_julia.collect"]
+    assert len(records) == 1
+    assert records[0].levelno == logging.INFO
+    assert records[0].getMessage() == "Executing " + " ".join(expected_cmd) + "."
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
+def test_run_jl_script_raises_runtime_error_on_subprocess_failure(
+    tmp_path, monkeypatch
+):
+    script = tmp_path / "script.jl"
+    serialized = tmp_path / "serialized.json"
+    expected_cmd = [
+        "julia",
+        "--wrong-flag",
+        "--",
+        str(script),
+        str(serialized),
+    ]
+    exit_code = 7
+    failure = subprocess.CalledProcessError(exit_code, expected_cmd)
+
+    def fake_run(cmd, *, check=False):
+        assert check is True
+        assert cmd == expected_cmd
+        raise failure
+
+    monkeypatch.setattr("pytask_julia.collect.subprocess.run", fake_run)
+
+    with pytest.raises(RuntimeError) as exc_info:
+        run_jl_script(script, ["--wrong-flag"], serialized, [])
+
+    message = str(exc_info.value)
+    assert str(script) in message
+    assert "exit code 7" in message
+    assert exc_info.value.__cause__ is failure
+    assert failure.cmd == expected_cmd
+    assert failure.returncode == exit_code
+
+
+def _write_failing_julia_task(tmp_path):
+    task_source = """
+    import pytask
+    from pathlib import Path
+
+    @pytask.mark.julia(
+        script=Path("script.jl"),
+        options=("--wrong-flag",),
+        serializer="json",
+        suffix=".json",
+    )
+    def task_run_jl_script(produces=Path("out.txt")):
+        pass
+    """
+    tmp_path.joinpath("task_example.py").write_text(textwrap.dedent(task_source))
+    tmp_path.joinpath("script.jl").touch()
+
+
+def _mock_failing_julia_subprocess(monkeypatch):
+    def fake_run(cmd, *, check=False):
+        assert check is True
+        raise subprocess.CalledProcessError(2, cmd)
+
+    monkeypatch.setattr(
+        "pytask_julia.execute.shutil.which",
+        lambda x: "julia",  # noqa: ARG005
+    )
+    monkeypatch.setattr("pytask_julia.collect.subprocess.run", fake_run)
+
+
+def _has_tb_option():
+    build_command = cli.commands.get("build")
+    return build_command is not None and any(
+        param.name == "tb" for param in build_command.params
+    )
+
+
+def test_run_jl_script_failure_reports_context_and_cause_in_cli(
+    runner, tmp_path, monkeypatch
+):
+    _write_failing_julia_task(tmp_path)
+    _mock_failing_julia_subprocess(monkeypatch)
+
+    result = runner.invoke(cli, [tmp_path.as_posix()])
+
+    assert result.exit_code == ExitCode.FAILED
+    assert "exit code 2" in result.output
+    assert "CalledProcessError" in result.output
+    assert "--wrong-flag" in result.output
+
+
+@pytest.mark.skipif(not _has_tb_option(), reason="pytask does not support --tb.")
+def test_run_jl_script_failure_w_tb_line(runner, tmp_path, monkeypatch):
+    _write_failing_julia_task(tmp_path)
+    _mock_failing_julia_subprocess(monkeypatch)
+
+    result = runner.invoke(cli, [tmp_path.as_posix(), "--tb=line"])
+
+    assert result.exit_code == ExitCode.FAILED
+    normalized = "".join(result.output.split())
+    assert "script.jl" in normalized
+    assert "exit code 2" in result.output
+    assert "Executing" not in result.output
+    assert "Captured log" not in result.output
+
+
+@pytest.mark.skipif(not _has_tb_option(), reason="pytask does not support --tb.")
+def test_run_jl_script_failure_preserves_cause_w_tb_native(
+    runner, tmp_path, monkeypatch
+):
+    _write_failing_julia_task(tmp_path)
+    _mock_failing_julia_subprocess(monkeypatch)
+
+    result = runner.invoke(cli, [tmp_path.as_posix(), "--tb=native"])
+
+    assert result.exit_code == ExitCode.FAILED
+    assert "exit code 2" in result.output
+    assert "CalledProcessError" in result.output
+    assert "--wrong-flag" in result.output
 
 
 def test_pytask_execute_task_setup_missing_julia(monkeypatch):
