@@ -6,11 +6,10 @@ import tomllib
 import warnings
 from pathlib import Path
 from typing import Any
-from typing import cast
 
 import pytest
+from pytask import Config
 from pytask import ExitCode
-from pytask import LegacyConfigDict
 from pytask import OptionKey
 from pytask import PytaskWarning
 from pytask import build
@@ -26,7 +25,7 @@ def test_marker_is_configured(tmp_path):
 
 def test_defaults_are_available_under_canonical_keys_and_view(tmp_path):
     session = build(paths=tmp_path)
-    config = cast("LegacyConfigDict", session.config)
+    config = session.config
     view = config.for_plugin("julia")
     expected = {
         "serializer": "json",
@@ -70,7 +69,7 @@ def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path)
         "options": ["--threads", "2"],
         "project": expected_project,
     }
-    config = cast("LegacyConfigDict", session.config)
+    config = session.config
     view = config.for_plugin("julia")
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
@@ -232,7 +231,7 @@ def test_options_are_converted_once(tmp_path, monkeypatch):
 
 
 def test_parse_config_does_not_rewrite_project(tmp_path):
-    config = LegacyConfigDict({"markers": {}, "root": tmp_path})
+    config = Config({"markers": {}, "root": tmp_path})
     project = Path("relative-project")
     config["plugins.julia.project"] = project
 
@@ -285,7 +284,7 @@ def test_relative_project_path_resolves_from_project_root(tmp_path):
     )
     session = build(paths=config_dir)
     expected = config_dir.joinpath("environment").resolve()
-    config = cast("LegacyConfigDict", session.config)
+    config = session.config
     assert config["plugins.julia.project"] == expected
     assert config.for_plugin("julia").get_value("project") == expected
     assert isinstance(config["plugins.julia.project"], Path)

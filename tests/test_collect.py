@@ -3,7 +3,7 @@ from __future__ import annotations
 from contextlib import ExitStack as does_not_raise  # noqa: N813
 
 import pytest
-from pytask import LegacyConfigDict
+from pytask import Config
 from pytask import Mark
 
 from pytask_julia.collect import SERIALIZERS
@@ -104,9 +104,7 @@ def test_parse_project(project, root, expected):
 
 
 def test_resolve_configured_project_relative_to_root(tmp_path):
-    config = LegacyConfigDict(
-        {"root": tmp_path, "plugins.julia.project": "environment"}
-    )
+    config = Config({"root": tmp_path, "plugins.julia.project": "environment"})
 
     result = _resolve_configured_project(config)
 
@@ -114,6 +112,6 @@ def test_resolve_configured_project_relative_to_root(tmp_path):
 
 
 def test_resolve_configured_project_none(tmp_path):
-    config = LegacyConfigDict({"root": tmp_path, "plugins.julia.project": None})
+    config = Config({"root": tmp_path, "plugins.julia.project": None})
 
     assert _resolve_configured_project(config) is None

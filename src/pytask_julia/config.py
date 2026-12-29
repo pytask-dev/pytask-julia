@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from pytask import Config
 from pytask import ConfigSchema
-from pytask import LegacyConfigDict
 from pytask import OptionKey
 from pytask import hookimpl
 
@@ -23,7 +23,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
     """Register typed configuration options for pytask-julia."""
     plugin_schema = schema.for_plugin("julia")
     plugin_schema.add_option(
-        "serializer",
+        SERIALIZER,
         default="json",
         type=str,
         converter=_parse_serializer,
@@ -31,14 +31,14 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
         aliases=("julia_serializer",),
     )
     plugin_schema.add_option(
-        "suffix",
+        SUFFIX,
         default="",
         type=str,
         help="Default file suffix for serialized arguments.",
         aliases=("julia_suffix",),
     )
     plugin_schema.add_option(
-        "options",
+        OPTIONS,
         default=None,
         type=list,
         converter=_parse_value_or_whitespace_option,
@@ -46,7 +46,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
         aliases=("julia_options",),
     )
     plugin_schema.add_option(
-        "project",
+        PROJECT,
         default=None,
         type=Path,
         converter=_parse_project_path,
@@ -57,7 +57,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
 
 
 @hookimpl
-def pytask_parse_config(config: LegacyConfigDict) -> None:
+def pytask_parse_config(config: Config) -> None:
     """Register the julia marker."""
     config["markers"]["julia"] = "Tasks which are executed with Julia."
 

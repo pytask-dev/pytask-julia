@@ -7,9 +7,8 @@ import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import cast
 
-from pytask import LegacyConfigDict
+from pytask import Config
 from pytask import Mark
 from pytask import NodeInfo
 from pytask import PathNode
@@ -80,7 +79,7 @@ def pytask_collect_task(
                 msg,
             )
 
-        config = cast("LegacyConfigDict", session.config)
+        config = session.config
         view = config.for_plugin("julia")
         mark = _parse_julia_mark(
             mark=marks[0],
@@ -201,7 +200,7 @@ def pytask_collect_task(
     return None
 
 
-def _resolve_configured_project(config: LegacyConfigDict) -> Path | None:
+def _resolve_configured_project(config: Config) -> Path | None:
     """Resolve the configured project path relative to the project root."""
     project = config.for_plugin("julia").get_value(PROJECT)
     if project is None:
