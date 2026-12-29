@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import shlex
 import subprocess
 import warnings
 from pathlib import Path
@@ -36,6 +38,8 @@ from pytask_julia.shared import parse_relative_path
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+logger = logging.getLogger(__name__)
+
 _SEPARATOR: str = "--"
 """str: Separates options for the Julia executable and arguments to the file."""
 
@@ -49,8 +53,16 @@ def run_jl_script(
 ) -> None:
     """Run a Julia script."""
     cmd = ["julia", *_options, *_project, _SEPARATOR, str(_script), str(_serialized)]
-    print("Executing " + " ".join(cmd) + ".")  # noqa: T201
-    subprocess.run(cmd, check=True)  # noqa: S603
+    command = shlex.join(cmd)
+    logger.info("Executing %s.", command)
+    try:
+        subprocess.run(cmd, check=True)  # noqa: S603
+    except subprocess.CalledProcessError as error:
+        msg = (
+            f"{_script.name} failed with exit code {error.returncode}.\n\n"
+            f"Command:\n{command}"
+        )
+        raise RuntimeError(msg) from error
 
 
 @hookimpl

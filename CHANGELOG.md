@@ -7,6 +7,8 @@ releases are available on [PyPI](https://pypi.org/project/pytask-julia) and
 
 ## Unreleased
 
+- {pull}`175` logs executed Julia commands at INFO instead of printing them and reports
+  script names, exit codes, and commands when external execution fails.
 - {pull}`154` raises the minimum supported Python version to 3.11.
 - Registers configuration options through the typed pytask configuration schema as
   `plugins.julia.serializer`, `plugins.julia.suffix`, `plugins.julia.options`, and
