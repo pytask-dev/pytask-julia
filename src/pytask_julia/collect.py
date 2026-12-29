@@ -7,6 +7,7 @@ import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import cast
 
 from pytask import Mark
 from pytask import NodeInfo
@@ -74,12 +75,13 @@ def pytask_collect_task(
                 msg,
             )
 
+        view = cast("Any", session.config).for_plugin("julia")
         mark = _parse_julia_mark(
             mark=marks[0],
-            default_options=session.config["julia_options"],
-            default_serializer=session.config["julia_serializer"],
-            default_suffix=session.config["julia_suffix"],
-            default_project=session.config["julia_project"],
+            default_options=view.get_value("julia_options"),
+            default_serializer=view.get_value("julia_serializer"),
+            default_suffix=view.get_value("julia_suffix"),
+            default_project=view.get_value("julia_project"),
         )
         script, options, _, suffix, project = julia(**mark.kwargs)
         if suffix is None:

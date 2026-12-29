@@ -57,16 +57,12 @@ def pytask_config_schema(schema: Any) -> None:
 
 @hookimpl
 def pytask_parse_config(config: Any) -> None:
-    """Register the julia marker and resolve runtime configuration."""
+    """Register the julia marker and normalize plugin configuration."""
     config["markers"]["julia"] = "Tasks which are executed with Julia."
     view = config.for_plugin("julia")
-    config["julia_serializer"] = view.get_value("julia_serializer")
-    config["julia_suffix"] = view.get_value("julia_suffix")
-    config["julia_options"] = view.get_value("julia_options")
     project = view.get_value("julia_project")
     if project is not None:
-        project = parse_relative_path(project, config["root"])
-    config["julia_project"] = project
+        view.set_value("julia_project", parse_relative_path(project, config["root"]))
 
 
 def _parse_serializer(value: Any, _layer: str) -> str:

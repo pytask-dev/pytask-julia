@@ -5,6 +5,8 @@ import textwrap
 import tomllib
 import warnings
 from pathlib import Path
+from typing import Any
+from typing import cast
 
 import pytest
 from pytask import ExitCode
@@ -18,8 +20,10 @@ def test_marker_is_configured(tmp_path):
     assert "julia" in session.config["markers"]
 
 
-def test_defaults_are_available_under_flat_and_canonical_keys(tmp_path):
+def test_defaults_are_available_under_canonical_keys_and_view(tmp_path):
     session = build(paths=tmp_path)
+    config = cast("Any", session.config)
+    view = config.for_plugin("julia")
     expected = {
         "julia_serializer": "json",
         "julia_suffix": "",
@@ -27,8 +31,10 @@ def test_defaults_are_available_under_flat_and_canonical_keys(tmp_path):
         "julia_project": None,
     }
     for option, value in expected.items():
-        assert session.config[option] == value
-        assert session.config[f"plugins.julia.{option}"] == value
+        key = f"plugins.julia.{option}"
+        assert config[key] == value
+        assert view.get_value(option) == value
+        assert config.get_config_value(key).origin.layer == "default"
 
 
 def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path):
@@ -56,12 +62,16 @@ def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path)
         "julia_options": ["--threads", "2"],
         "julia_project": expected_project,
     }
+    config = cast("Any", session.config)
+    view = config.for_plugin("julia")
     for option, value in expected.items():
-        assert session.config[option] == value
-        assert session.config[f"plugins.julia.{option}"] == value
+        key = f"plugins.julia.{option}"
+        assert config[key] == value
+        assert view.get_value(option) == value
+        assert config.get_config_value(key).origin.layer == "file"
 
 
-def test_legacy_flat_keys_warn_and_keep_values(tmp_path):
+def test_legacy_flat_keys_warn_and_mirror_into_legacy_dict(tmp_path):
     tmp_path.joinpath("pyproject.toml").write_text(
         textwrap.dedent(
             """
@@ -79,18 +89,18 @@ def test_legacy_flat_keys_warn_and_keep_values(tmp_path):
         session = build(paths=tmp_path)
 
     messages = [str(record.message) for record in records]
-    for option in (
-        "julia_serializer",
-        "julia_suffix",
-        "julia_options",
-        "julia_project",
-    ):
-        assert any(f"plugins.julia.{option}" in message for message in messages)
-
-    assert session.config["julia_serializer"] == "json"
-    assert session.config["julia_suffix"] == ".json"
-    assert session.config["julia_options"] == ["--threads", "2"]
-    assert session.config["julia_project"] == tmp_path.joinpath("environment").resolve()
+    expected = {
+        "julia_serializer": "json",
+        "julia_suffix": ".json",
+        "julia_options": ["--threads", "2"],
+        "julia_project": tmp_path.joinpath("environment").resolve(),
+    }
+    for option, value in expected.items():
+        assert any(f"plugins.julia.{option}" in message for message in messages), (
+            messages
+        )
+        assert session.config[f"plugins.julia.{option}"] == value
+        assert session.config[option] == value
 
 
 @pytest.mark.parametrize(
@@ -203,8 +213,8 @@ def test_relative_project_path_resolves_from_project_root(tmp_path):
         encoding="utf-8",
     )
     session = build(paths=config_dir)
-    assert (
-        session.config["plugins.julia.julia_project"]
-        == config_dir.joinpath("environment").resolve()
-    )
-    assert isinstance(session.config["julia_project"], Path)
+    expected = config_dir.joinpath("environment").resolve()
+    config = cast("Any", session.config)
+    assert config["plugins.julia.julia_project"] == expected
+    assert config.for_plugin("julia").get_value("julia_project") == expected
+    assert isinstance(config["plugins.julia.julia_project"], Path)
