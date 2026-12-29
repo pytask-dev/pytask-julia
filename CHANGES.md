@@ -8,6 +8,9 @@ releases are available on [PyPI](https://pypi.org/project/pytask-julia) and
 ## Unreleased
 
 - {pull}`154` raises the minimum supported Python version to 3.11.
+- Registers configuration options through the typed pytask configuration schema under
+  `[tool.pytask.plugins.julia]`. Legacy flat keys remain supported with deprecation
+  warnings and can be moved with `pytask config migrate`.
 
 ## 0.x.x - 2024-xx-xx
 

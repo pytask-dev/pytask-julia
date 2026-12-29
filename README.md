@@ -152,7 +152,7 @@ pytask-julia resolves relative paths from the pytask project root, normally the
 directory containing `pyproject.toml`. If the two files are side by side, use
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.julia]
 julia_project = "."
 ```
 
@@ -273,14 +273,18 @@ def task_example(): ...
 ### Configuration
 
 You can influence the default behavior of pytask-julia with some configuration values.
-Place them into a `pyproject.toml` file.
+Place them into a `pyproject.toml` file under `[tool.pytask.plugins.julia]`.
+
+Legacy flat keys such as `julia_project` under `[tool.pytask]` or
+`[tool.pytask.ini_options]` are still supported with a deprecation warning. Run
+`pytask config migrate` to move them into `[tool.pytask.plugins.julia]`.
 
 **`julia_serializer`**
 
 Use this option to change the default serializer.
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.julia]
 julia_serializer = "json"
 ```
 
@@ -290,7 +294,7 @@ Use this option to set the default suffix of the file which contains serialized 
 dependencies, products and more.
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.julia]
 julia_suffix = ".json"
 ```
 
@@ -299,7 +303,7 @@ julia_suffix = ".json"
 Use this option to set default options for each task which are separated by whitespace.
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.julia]
 julia_options = ["--threads", 2]
 ```
 
@@ -310,7 +314,7 @@ example, if `Project.toml` is in an `environment` directory next to `pyproject.t
 use
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.julia]
 julia_project = "environment"
 ```
 
