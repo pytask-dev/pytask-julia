@@ -94,9 +94,9 @@ def pytask_collect_task(
         config = session.config
         mark = _parse_julia_mark(
             mark=marks[0],
-            default_options=config.get_value(OPTIONS),
-            default_serializer=config.get_value(SERIALIZER),
-            default_suffix=config.get_value(SUFFIX),
+            default_options=config[OPTIONS],
+            default_serializer=config[SERIALIZER],
+            default_suffix=config[SUFFIX],
             default_project=_resolve_configured_project(config),
         )
         script, options, _, suffix, project = julia(**mark.kwargs)
@@ -213,7 +213,7 @@ def pytask_collect_task(
 
 def _resolve_configured_project(config: Config) -> Path | None:
     """Resolve the configured project path relative to the project root."""
-    project = config.get_value(PROJECT)
+    project = config[PROJECT]
     if project is None:
         return None
     return parse_relative_path(project, config["root"])

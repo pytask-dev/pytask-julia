@@ -4,13 +4,13 @@ import json
 import textwrap
 import tomllib
 import warnings
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pytask import Config
 from pytask import ExitCode
-from pytask import OptionKey
 from pytask import PytaskWarning
 from pytask import build
 from pytask import cli
@@ -23,10 +23,9 @@ def test_marker_is_configured(tmp_path):
     assert "julia" in session.config["markers"]
 
 
-def test_defaults_are_available_under_canonical_keys_and_view(tmp_path):
+def test_defaults_are_available_under_canonical_keys_and_settings(tmp_path):
     session = build(paths=tmp_path)
     config = session.config
-    view = config.for_plugin("julia")
     expected = {
         "serializer": "json",
         "suffix": "",
@@ -36,12 +35,10 @@ def test_defaults_are_available_under_canonical_keys_and_view(tmp_path):
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
         assert config[key] == value
-        assert view.get_value(option) == value
+        assert session.settings[key] == value
         assert config.get_config_value(key).origin.layer == "default"
 
-    handle = OptionKey("serializer", namespace="julia")
-    assert handle == "plugins.julia.serializer"
-    assert view.get_value(handle) == "json"
+    assert config[julia_config.SERIALIZER] == "json"
 
 
 def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path):
@@ -70,11 +67,10 @@ def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path)
         "project": expected_project,
     }
     config = session.config
-    view = config.for_plugin("julia")
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
         assert config[key] == value
-        assert view.get_value(option) == value
+        assert session.settings[key] == value
         assert config.get_config_value(key).origin.layer == "file"
 
 
@@ -211,7 +207,9 @@ def test_options_are_converted_once(tmp_path, monkeypatch):
         return convert(value, layer)
 
     monkeypatch.setattr(
-        julia_config, "_parse_value_or_whitespace_option", counting_converter
+        julia_config,
+        "OPTIONS",
+        replace(julia_config.OPTIONS, converter=counting_converter),
     )
     tmp_path.joinpath("pyproject.toml").write_text(
         textwrap.dedent(
@@ -286,5 +284,5 @@ def test_relative_project_path_resolves_from_project_root(tmp_path):
     expected = config_dir.joinpath("environment").resolve()
     config = session.config
     assert config["plugins.julia.project"] == expected
-    assert config.for_plugin("julia").get_value("project") == expected
+    assert config[julia_config.PROJECT] == expected
     assert isinstance(config["plugins.julia.project"], Path)
