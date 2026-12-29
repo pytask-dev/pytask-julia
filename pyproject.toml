@@ -25,7 +25,7 @@ text = "MIT"
 
 [project.urls]
 Homepage = "https://github.com/pytask-dev/pytask-julia"
-Changelog = "https://github.com/pytask-dev/pytask-julia/blob/main/CHANGES.md"
+Changelog = "https://github.com/pytask-dev/pytask-julia/blob/main/CHANGELOG.md"
 Documentation = "https://github.com/pytask-dev/pytask-julia"
 Github = "https://github.com/pytask-dev/pytask-julia"
 Tracker = "https://github.com/pytask-dev/pytask-julia/issues"
