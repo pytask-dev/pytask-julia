@@ -176,12 +176,12 @@ def test_programmatic_canonical_and_legacy_values(tmp_path):
 
 
 def test_options_are_converted_once(tmp_path, monkeypatch):
-    calls: list[tuple[Any, str]] = []
+    calls: list[Any] = []
     convert = julia_config._parse_value_or_whitespace_option  # noqa: SLF001
 
-    def counting_converter(value: Any, layer: str) -> list[str] | None:
-        calls.append((value, layer))
-        return convert(value, layer)
+    def counting_converter(value: Any) -> list[str] | None:
+        calls.append(value)
+        return convert(value)
 
     monkeypatch.setattr(
         julia_config,

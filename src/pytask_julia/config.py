@@ -13,7 +13,7 @@ from pytask import hookimpl
 from pytask_julia.serialization import SERIALIZERS
 
 
-def _parse_serializer(value: Any, _layer: str) -> str:
+def _parse_serializer(value: Any) -> str:
     """Validate that the configured serializer is available."""
     if not isinstance(value, str) or value not in SERIALIZERS:
         msg = (
@@ -23,7 +23,7 @@ def _parse_serializer(value: Any, _layer: str) -> str:
     return value
 
 
-def _parse_value_or_whitespace_option(value: Any, _layer: str) -> list[str] | None:
+def _parse_value_or_whitespace_option(value: Any) -> list[str] | None:
     """Parse option which can hold a single value or values separated by new lines."""
     if value is None:
         return None
@@ -33,21 +33,21 @@ def _parse_value_or_whitespace_option(value: Any, _layer: str) -> list[str] | No
     raise ValueError(msg)
 
 
-def _parse_project_path(value: Any, layer: str) -> Path | None:
+def _parse_project_path(value: Any) -> Path | None:
     """Convert the configured project directory to a resolved absolute path."""
     if value is None:
         return None
     path = Path(value)
-    if layer == "file" or path.is_absolute():
+    if path.is_absolute():
         return path.resolve()
     # Relative non-file values are resolved against the project root when read.
+    # File values are made absolute by the resolver via path_base=True.
     return path
 
 
 SERIALIZER = Option[str](
     "plugins.julia.serializer",
     default="json",
-    type=str,
     converter=_parse_serializer,
     help="Default serializer for arguments passed to Julia scripts.",
     aliases=("julia_serializer",),
@@ -55,14 +55,12 @@ SERIALIZER = Option[str](
 SUFFIX = Option[str](
     "plugins.julia.suffix",
     default="",
-    type=str,
     help="Default file suffix for serialized arguments.",
     aliases=("julia_suffix",),
 )
 OPTIONS = Option[list[str] | None](
     "plugins.julia.options",
     default=None,
-    type=list,
     converter=_parse_value_or_whitespace_option,
     help="Default command line options passed to Julia for all tasks.",
     aliases=("julia_options",),
@@ -70,7 +68,6 @@ OPTIONS = Option[list[str] | None](
 PROJECT = Option[Path | None](
     "plugins.julia.project",
     default=None,
-    type=Path,
     converter=_parse_project_path,
     path_base=True,
     help="Default Julia project directory used for all tasks.",
