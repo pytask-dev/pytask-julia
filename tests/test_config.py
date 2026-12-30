@@ -263,3 +263,8 @@ def test_relative_project_path_resolves_from_project_root(tmp_path):
     assert config["plugins.julia.project"] == expected
     assert config[julia_config.PROJECT] == expected
     assert isinstance(config["plugins.julia.project"], Path)
+
+
+def test_suffix_rejects_non_string_values(tmp_path):
+    session = build(paths=tmp_path, **{"plugins.julia.suffix": 123})
+    assert session.exit_code == ExitCode.CONFIGURATION_FAILED
