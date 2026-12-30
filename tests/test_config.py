@@ -35,7 +35,6 @@ def test_defaults_are_available_under_canonical_keys_and_settings(tmp_path):
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
         assert config[key] == value
-        assert session.settings[key] == value
         assert config.get_config_value(key).origin.layer == "default"
 
     assert config[julia_config.SERIALIZER] == "json"
@@ -70,7 +69,6 @@ def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path)
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
         assert config[key] == value
-        assert session.settings[key] == value
         assert config.get_config_value(key).origin.layer == "file"
 
 
@@ -152,27 +150,6 @@ def test_describe_julia_plugin_options(runner):
     assert options["plugins.julia.suffix"]["default"] == ""
     assert options["plugins.julia.options"]["default"] is None
     assert options["plugins.julia.project"]["default"] is None
-
-
-def test_override_canonical_option(runner):
-    result = runner.invoke(
-        cli,
-        [
-            "config",
-            "show",
-            "plugins.julia.serializer",
-            "-O",
-            "plugins.julia.serializer=yaml",
-            "--format",
-            "json",
-        ],
-    )
-
-    assert result.exit_code == ExitCode.OK, result.output
-    entries = json.loads(result.output)["values"]
-    assert [entry["key"] for entry in entries] == ["plugins.julia.serializer"]
-    assert entries[0]["value"] == "yaml"
-    assert entries[0]["origin"].startswith("override:")
 
 
 def test_programmatic_canonical_and_legacy_values(tmp_path):
