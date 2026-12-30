@@ -33,10 +33,6 @@ repos:
     hooks:
       - id: ruff-check
       - id: ruff-format
--   repo: https://github.com/dosisod/refurb
-    rev: 0dbb127465ca9398b6c89c32a7fd86d78ca755c4  # frozen: v2.3.1
-    hooks:
-    -   id: refurb
 -   repo: https://github.com/executablebooks/mdformat
     rev: 2d496dbc18e31b83a1596685347ffe0b6041daf0  # frozen: 1.0.0
     hooks:
