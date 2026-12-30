@@ -1,109 +1,78 @@
+[build-system]
+build-backend = "hatchling.build"
+requires = [ "hatch-vcs", "hatchling" ]
+
 [project]
 name = "pytask-julia"
 description = "A Pytask plugin for Julia"
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3 :: Only",
-]
+readme.content-type = "text/markdown"
+readme.file = "README.md"
+license.text = "MIT"
+authors = [ { name = "Tobias Raabe", email = "raabe@posteo.de" } ]
 requires-python = ">=3.11"
-dependencies = ["click", "pluggy>=1.0.0", "pytask>=0.4.5"]
-dynamic = ["version"]
-
-[[project.authors]]
-name = "Tobias Raabe"
-email = "raabe@posteo.de"
-
-[project.readme]
-file = "README.md"
-content-type = "text/markdown"
-
-[project.license]
-text = "MIT"
-
-[project.urls]
-Homepage = "https://github.com/pytask-dev/pytask-julia"
-Changelog = "https://github.com/pytask-dev/pytask-julia/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/pytask-dev/pytask-julia"
-Github = "https://github.com/pytask-dev/pytask-julia"
-Tracker = "https://github.com/pytask-dev/pytask-julia/issues"
-
-[project.entry-points.pytask]
-pytask_julia = "pytask_julia.plugin"
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+dynamic = [ "version" ]
+dependencies = [ "click", "pluggy>=1", "pytask>=0.4.5" ]
+urls.Changelog = "https://github.com/pytask-dev/pytask-julia/blob/main/CHANGELOG.md"
+urls.Documentation = "https://github.com/pytask-dev/pytask-julia"
+urls.Github = "https://github.com/pytask-dev/pytask-julia"
+urls.Homepage = "https://github.com/pytask-dev/pytask-julia"
+urls.Tracker = "https://github.com/pytask-dev/pytask-julia/issues"
+entry-points.pytask.pytask_julia = "pytask_julia.plugin"
 
 [dependency-groups]
-test = ["pytask-parallel", "pytest", "pytest-cov", "pytest-xdist", "pyyaml"]
-typing = ["pyyaml", "ty>=0.0.8"]
+test = [ "pytask-parallel", "pytest", "pytest-cov", "pytest-xdist", "pyyaml" ]
+typing = [ "pyyaml", "ty>=0.0.8" ]
 
-[tool.rye]
-managed = true
-
-[build-system]
-requires = ["hatchling", "hatch-vcs"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.hooks.vcs]
-version-file = "src/pytask_julia/_version.py"
-
-[tool.hatch.build.targets.sdist]
-exclude = ["tests"]
-only-packages = true
-
-[tool.hatch.build.targets.wheel]
-exclude = ["tests"]
-only-packages = true
-
-[tool.hatch.version]
-source = "vcs"
-
-[tool.hatch.metadata]
-allow-direct-references = true
+[tool.hatch]
+version.source = "vcs"
+metadata.allow-direct-references = true
+build.hooks.vcs.version-file = "src/pytask_julia/_version.py"
+build.targets.wheel.exclude = [ "tests" ]
+build.targets.sdist.exclude = [ "tests" ]
+build.targets.sdist.only-packages = true
+build.targets.wheel.only-packages = true
 
 [tool.ruff]
 fix = true
 unsafe-fixes = true
-
-[tool.ruff.lint]
-extend-ignore = [
-    "CPY001", # Copyright headers are not required.
-    "ANN401", # flake8-annotate typing.Any
-    "COM812", # Comply with ruff-format.
-    "ISC001", # Comply with ruff-format.
+lint.select = [ "ALL" ]
+lint.extend-ignore = [
+  "ANN401", # flake8-annotate typing.Any
+  "COM812", # Comply with ruff-format.
+  "CPY001", # Copyright headers are not required.
+  "ISC001", # Comply with ruff-format.
 ]
-select = ["ALL"]
+lint.per-file-ignores."tests/*" = [ "ANN", "D", "S101" ]
+lint.isort.force-single-line = true
+lint.pydocstyle.convention = "numpy"
 
-[tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D", "ANN", "S101"]
-
-[tool.ruff.lint.isort]
-force-single-line = true
-
-[tool.ruff.lint.pydocstyle]
-convention = "numpy"
-
-[tool.ty.rules]
-unused-ignore-comment = "error"
-
-[tool.ty.terminal]
-error-on-warning = true
+[tool.ty]
+rules.unused-ignore-comment = "error"
+terminal.error-on-warning = true
 
 [[tool.ty.overrides]]
-include = ["src/**/_version.py"]
+include = [ "src/**/_version.py" ]
 
 [tool.ty.overrides.rules]
 invalid-type-form = "ignore"
 
 [[tool.ty.overrides]]
-include = ["src/**/__init__.py"]
+include = [ "src/**/__init__.py" ]
 
 [tool.ty.overrides.rules]
 unused-ignore-comment = "ignore"
 
-
-[tool.pytest.ini_options]
-testpaths = ["src", "tests"]
-markers = [
-]
-norecursedirs = [".idea"]
+[tool.pytest]
+ini_options.testpaths = [ "src", "tests" ]
+ini_options.norecursedirs = [ ".idea" ]
