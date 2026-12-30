@@ -76,7 +76,3 @@ unused-ignore-comment = "ignore"
 [tool.pytest]
 ini_options.testpaths = [ "src", "tests" ]
 ini_options.norecursedirs = [ ".idea" ]
-ini_options.markers = []
-
-[tool.rye]
-managed = true
