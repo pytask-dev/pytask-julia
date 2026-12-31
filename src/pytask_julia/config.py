@@ -23,11 +23,15 @@ def _parse_serializer(value: Any) -> str:
     return value
 
 
-def _parse_value_or_whitespace_option(value: Any) -> list[str] | None:
-    """Parse option which can hold a single value or values separated by new lines."""
+def _convert_options(value: Any) -> list[str] | None:
+    """Normalize command-line arguments for Julia."""
     if value is None:
         return None
     if isinstance(value, list):
+        for index, item in enumerate(value):
+            if not isinstance(item, (str, int, float)):
+                msg = f"Expected a string or number at index {index}."
+                raise TypeError(msg)
         return list(map(str, value))
     msg = f"'plugins.julia.options' is {value} and not a list."
     raise ValueError(msg)
@@ -61,7 +65,7 @@ SUFFIX = Option[str](
 OPTIONS = Option[list[str] | None](
     "plugins.julia.options",
     default=None,
-    converter=_parse_value_or_whitespace_option,
+    converter=_convert_options,
     help="Default command line options passed to Julia for all tasks.",
     aliases=("julia_options",),
 )

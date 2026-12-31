@@ -109,6 +109,8 @@ def test_legacy_flat_keys_warn_and_mirror_into_legacy_dict(tmp_path):
     [
         ("serializer", '"unknown"'),
         ("options", '"--threads 2"'),
+        ("options", "[{oops = 3}]"),
+        ("options", '[["--threads"]]'),
     ],
 )
 def test_invalid_values_fail_configuration(tmp_path, runner, key, value):
@@ -177,7 +179,8 @@ def test_programmatic_canonical_and_legacy_values(tmp_path):
 
 def test_options_are_converted_once(tmp_path, monkeypatch):
     calls: list[Any] = []
-    convert = julia_config._parse_value_or_whitespace_option  # noqa: SLF001
+    convert = julia_config.OPTIONS.converter
+    assert convert is not None
 
     def counting_converter(value: Any) -> list[str] | None:
         calls.append(value)
