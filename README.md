@@ -147,13 +147,13 @@ commit both files so collaborators can use the same versions.
 
 #### Select a project for your tasks
 
-Set `julia_project` in `pyproject.toml` to the **directory** containing `Project.toml`.
+Set `project` in `pyproject.toml` to the **directory** containing `Project.toml`.
 pytask-julia resolves relative paths from the pytask project root, normally the
 directory containing `pyproject.toml`. If the two files are side by side, use
 
 ```toml
-[tool.pytask.ini_options]
-julia_project = "."
+[tool.pytask.plugins.julia]
+project = "."
 ```
 
 To override this default for one task, pass `project` to the Julia marker. Relative
@@ -273,45 +273,50 @@ def task_example(): ...
 ### Configuration
 
 You can influence the default behavior of pytask-julia with some configuration values.
-Place them into a `pyproject.toml` file.
+Place them into a `pyproject.toml` file under `[tool.pytask.plugins.julia]`.
 
-**`julia_serializer`**
+Legacy flat keys such as `julia_project` under `[tool.pytask]` or
+`[tool.pytask.ini_options]` are still supported with a deprecation warning. Run
+`pytask config migrate` to move them into `[tool.pytask.plugins.julia]` as `serializer`,
+`suffix`, `options`, and `project`.
+
+**`serializer`**
 
 Use this option to change the default serializer.
 
 ```toml
-[tool.pytask.ini_options]
-julia_serializer = "json"
+[tool.pytask.plugins.julia]
+serializer = "json"
 ```
 
-**`julia_suffix`**
+**`suffix`**
 
 Use this option to set the default suffix of the file which contains serialized paths to
 dependencies, products and more.
 
 ```toml
-[tool.pytask.ini_options]
-julia_suffix = ".json"
+[tool.pytask.plugins.julia]
+suffix = ".json"
 ```
 
-**`julia_options`**
+**`options`**
 
 Use this option to set default options for each task which are separated by whitespace.
 
 ```toml
-[tool.pytask.ini_options]
-julia_options = ["--threads", 2]
+[tool.pytask.plugins.julia]
+options = ["--threads", 2]
 ```
 
-**`julia_project`**
+**`project`**
 
 Set the [default Julia project](#managing-julia-environments) for all tasks. For
 example, if `Project.toml` is in an `environment` directory next to `pyproject.toml`,
 use
 
 ```toml
-[tool.pytask.ini_options]
-julia_project = "environment"
+[tool.pytask.plugins.julia]
+project = "environment"
 ```
 
 ## Changes

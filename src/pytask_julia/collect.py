@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
+from pytask import Config
 from pytask import Mark
 from pytask import NodeInfo
 from pytask import PathNode
@@ -25,6 +26,10 @@ from pytask import parse_dependencies_from_task_function
 from pytask import parse_products_from_task_function
 from pytask import remove_marks
 
+from pytask_julia.config import OPTIONS
+from pytask_julia.config import PROJECT
+from pytask_julia.config import SERIALIZER
+from pytask_julia.config import SUFFIX
 from pytask_julia.serialization import SERIALIZERS
 from pytask_julia.serialization import create_path_to_serialized
 from pytask_julia.shared import julia
@@ -86,12 +91,13 @@ def pytask_collect_task(
                 msg,
             )
 
+        config = session.config
         mark = _parse_julia_mark(
             mark=marks[0],
-            default_options=session.config["julia_options"],
-            default_serializer=session.config["julia_serializer"],
-            default_suffix=session.config["julia_suffix"],
-            default_project=session.config["julia_project"],
+            default_options=config[OPTIONS],
+            default_serializer=config[SERIALIZER],
+            default_suffix=config[SUFFIX],
+            default_project=_resolve_configured_project(config),
         )
         script, options, _, suffix, project = julia(**mark.kwargs)
         if suffix is None:
@@ -205,12 +211,20 @@ def pytask_collect_task(
     return None
 
 
+def _resolve_configured_project(config: Config) -> Path | None:
+    """Resolve the configured project path relative to the project root."""
+    project = config[PROJECT]
+    if project is None:
+        return None
+    return parse_relative_path(project, config["root"])
+
+
 def _parse_julia_mark(
     mark: Mark,
     default_options: list[str] | None,
     default_serializer: Callable[..., str] | str | None,
     default_suffix: str | None,
-    default_project: str | None,
+    default_project: Path | None,
 ) -> Mark:
     """Parse a Julia mark."""
     script, options, serializer, suffix, project = julia(**mark.kwargs)
