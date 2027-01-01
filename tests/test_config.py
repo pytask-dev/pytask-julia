@@ -147,7 +147,7 @@ def test_describe_julia_plugin_options(runner):
     for option in options.values():
         assert option["commands"] == ["*"]
         assert option["plugin"] == "julia"
-        assert option["aliases"] == [f"julia_{option['key'].rsplit('.', 1)[1]}"]
+        assert option["deprecated_aliases"] == [f"julia_{option['key'].rsplit('.', 1)[1]}"]
     assert options["plugins.julia.serializer"]["default"] == "json"
     assert options["plugins.julia.suffix"]["default"] == ""
     assert options["plugins.julia.options"]["default"] is None
