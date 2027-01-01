@@ -6,7 +6,9 @@ import tomllib
 import warnings
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 from typing import Any
+from typing import cast
 
 import pytest
 from pytask import Config
@@ -16,6 +18,9 @@ from pytask import build
 from pytask import cli
 
 import pytask_julia.config as julia_config
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def test_marker_is_configured(tmp_path):
@@ -181,8 +186,9 @@ def test_programmatic_canonical_and_legacy_values(tmp_path):
 
 def test_options_are_converted_once(tmp_path, monkeypatch):
     calls: list[Any] = []
-    convert = julia_config.OPTIONS.converter
-    assert convert is not None
+    converter = julia_config.OPTIONS.converter
+    assert converter is not None
+    convert = cast("Callable[[Any], list[str] | None]", converter)
 
     def counting_converter(value: Any) -> list[str] | None:
         calls.append(value)
