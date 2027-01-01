@@ -6,21 +6,18 @@ import tomllib
 import warnings
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING
 from typing import Any
-from typing import cast
 
 import pytest
 from pytask import Config
+from pytask import ConversionContext
 from pytask import ExitCode
+from pytask import Origin
 from pytask import PytaskWarning
 from pytask import build
 from pytask import cli
 
 import pytask_julia.config as julia_config
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 
 def test_marker_is_configured(tmp_path):
@@ -186,13 +183,10 @@ def test_programmatic_canonical_and_legacy_values(tmp_path):
 
 def test_options_are_converted_once(tmp_path, monkeypatch):
     calls: list[Any] = []
-    converter = julia_config.OPTIONS.converter
-    assert converter is not None
-    convert = cast("Callable[[Any], list[str] | None]", converter)
 
     def counting_converter(value: Any) -> list[str] | None:
         calls.append(value)
-        return convert(value)
+        return julia_config._convert_options(value)  # noqa: SLF001
 
     monkeypatch.setattr(
         julia_config,
@@ -259,6 +253,24 @@ def test_config_migrate_moves_legacy_keys_into_plugin_table(tmp_path, runner):
     second = runner.invoke(cli, ["config", "migrate", "-c", str(path)])
     assert second.exit_code == ExitCode.OK, second.output
     assert "Nothing to migrate." in second.output
+
+
+def test_relative_project_path_anchors_at_pytask_root(tmp_path):
+    root = tmp_path.joinpath("project")
+    config_dir = root.joinpath("config")
+    config_dir.mkdir(parents=True)
+    ctx = ConversionContext(
+        key="plugins.julia.project",
+        origin=Origin("file", "pyproject.toml"),
+        root=root,
+        base_dir=config_dir,
+    )
+
+    result = julia_config._resolve_project_path(  # noqa: SLF001
+        "environment", ctx
+    )
+    assert result == root.joinpath("environment").resolve()
+    assert julia_config._resolve_project_path(None, ctx) is None  # noqa: SLF001
 
 
 def test_relative_project_path_resolves_from_project_root(tmp_path):
