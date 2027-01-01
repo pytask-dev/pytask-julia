@@ -35,7 +35,7 @@ def test_defaults_are_available_under_canonical_keys_and_settings(tmp_path):
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
         assert config[key] == value
-        assert config.get_config_value(key).origin.layer == "default"
+        assert config.get_entry(key).origin.layer == "default"
 
     assert config[julia_config.SERIALIZER] == "json"
 
@@ -69,7 +69,7 @@ def test_canonical_plugin_config_is_loaded_without_deprecation_warning(tmp_path)
     for option, value in expected.items():
         key = f"plugins.julia.{option}"
         assert config[key] == value
-        assert config.get_config_value(key).origin.layer == "file"
+        assert config.get_entry(key).origin.layer == "file"
 
 
 def test_legacy_flat_keys_warn_and_mirror_into_legacy_dict(tmp_path):

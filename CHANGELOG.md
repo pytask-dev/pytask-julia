@@ -7,6 +7,8 @@ releases are available on [PyPI](https://pypi.org/project/pytask-julia) and
 
 ## Unreleased
 
+- [#174](https://github.com/pytask-dev/pytask-julia/pull/174) updates the configuration registration API and deprecated aliases.
+
 - {pull}`175` logs executed Julia commands at INFO instead of printing them and reports
   script names, exit codes, and commands when external execution fails.
 - {pull}`154` raises the minimum supported Python version to 3.11.

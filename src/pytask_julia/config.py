@@ -45,7 +45,7 @@ def _parse_project_path(value: Any) -> Path | None:
     if path.is_absolute():
         return path.resolve()
     # Relative non-file values are resolved against the project root when read.
-    # File values are made absolute by the resolver via path_base=True.
+    # File values are made absolute by the resolver via resolve_path=True.
     return path
 
 
@@ -54,33 +54,33 @@ SERIALIZER = Option[str](
     default="json",
     converter=_parse_serializer,
     help="Default serializer for arguments passed to Julia scripts.",
-    aliases=("julia_serializer",),
+    deprecated_aliases=("julia_serializer",),
 )
 SUFFIX = Option[str](
     "plugins.julia.suffix",
     default="",
     help="Default file suffix for serialized arguments.",
-    aliases=("julia_suffix",),
+    deprecated_aliases=("julia_suffix",),
 )
 OPTIONS = Option[list[str] | None](
     "plugins.julia.options",
     default=None,
     converter=_convert_options,
     help="Default command line options passed to Julia for all tasks.",
-    aliases=("julia_options",),
+    deprecated_aliases=("julia_options",),
 )
 PROJECT = Option[Path | None](
     "plugins.julia.project",
     default=None,
     converter=_parse_project_path,
-    path_base=True,
+    resolve_path=True,
     help="Default Julia project directory used for all tasks.",
-    aliases=("julia_project",),
+    deprecated_aliases=("julia_project",),
 )
 
 
 @hookimpl
-def pytask_config_schema(schema: ConfigSchema) -> None:
+def pytask_register_config_options(schema: ConfigSchema) -> None:
     """Register typed configuration options for pytask-julia."""
     schema.register(SERIALIZER, SUFFIX, OPTIONS, PROJECT)
 
