@@ -9,6 +9,7 @@ from pytask import Config
 from pytask import ConfigSchema
 from pytask import Option
 from pytask import hookimpl
+from pytask import resolve_path
 
 from pytask_julia.serialization import SERIALIZERS
 
@@ -37,18 +38,6 @@ def _convert_options(value: Any) -> list[str] | None:
     raise ValueError(msg)
 
 
-def _parse_project_path(value: Any) -> Path | None:
-    """Convert the configured project directory to a resolved absolute path."""
-    if value is None:
-        return None
-    path = Path(value)
-    if path.is_absolute():
-        return path.resolve()
-    # Relative non-file values are resolved against the project root when read.
-    # File values are made absolute by the resolver via resolve_path=True.
-    return path
-
-
 SERIALIZER = Option[str](
     "plugins.julia.serializer",
     default="json",
@@ -72,8 +61,7 @@ OPTIONS = Option[list[str] | None](
 PROJECT = Option[Path | None](
     "plugins.julia.project",
     default=None,
-    converter=_parse_project_path,
-    resolve_path=True,
+    converter=resolve_path,
     help="Default Julia project directory used for all tasks.",
     deprecated_aliases=("julia_project",),
 )
